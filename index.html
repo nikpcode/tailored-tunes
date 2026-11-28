@@ -443,9 +443,17 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;
     data.append('_template', 'table');
     data.append('_captcha', 'false');
     fetch(FORM_ENDPOINT, { method: 'POST', body: data, headers: { Accept: 'application/json' } })
-      .then(r => r.json().then(j => { if (!r.ok || String(j.success) !== 'true') throw new Error(); }))
-      .then(() => { form.reset(); form.hidden = true; thanks.classList.add('show'); })
-      .catch(() => show('That didn’t go through. Please try again, or email me at ' + EMAIL + '.', 'err'))
+      .then(r => r.json().catch(() => ({})).then(j => {
+        if (r.ok && String(j.success) === 'true') {
+          form.reset(); form.hidden = true; thanks.classList.add('show');
+        } else if (j.message && /activat/i.test(j.message)) {
+          // First-time setup: FormSubmit emailed the site owner an "Activate Form" link
+          show('Almost there: this form is waiting to be activated. The site owner needs to click "Activate Form" in the email from FormSubmit, then send again.', 'warn');
+        } else {
+          show('That didn’t go through' + (j.message ? ' (' + j.message + ')' : '') + '. Please try again, or email me at ' + EMAIL + '.', 'err');
+        }
+      }))
+      .catch(() => show('That didn’t go through (couldn’t reach the email service). Please try again, or email me at ' + EMAIL + '.', 'err'))
       .finally(() => { submit.disabled = false; submit.textContent = 'Send my request'; });
   });
 
